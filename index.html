@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>عاوني</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="claude:search" content="نموذج تجريبي لتطبيق عاوني لإحياء عادة العونة بين الجيران: تطلب مساعدة أو تلبي طلب جار، مع عداد المساعدات وأوسمة. Arabic neighborhood mutual-help app prototype.">
+<link href="https://fonts.googleapis.com/css2?family=Lalezar&family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#f3f5ee;--card:#fff;--ink:#22301f;--main:#54691f;--on:#fff;--line:#d5dcc6;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#151a11;--card:#202819;--ink:#e9efdd;--main:#b4cb6a;--on:#1b2210;--line:#38432c}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#151a11;--card:#202819;--ink:#e9efdd;--main:#b4cb6a;--on:#1b2210;--line:#38432c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 1rem/1.6 Tajawal,Tahoma,sans-serif;padding:14px}
+main{max-width:420px;margin:auto}
+h1,h2{font-family:Lalezar,Tahoma,sans-serif;font-weight:400;margin:4px 0}
+h1{font-size:2.2rem;color:var(--main)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0}
+button,input,select{font:inherit;width:100%;border-radius:10px;padding:10px;margin-top:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+button{background:var(--main);color:var(--on);font-weight:700;border:0;cursor:pointer}
+button:disabled{opacity:.5}
+.alt{background:transparent;color:var(--main);border:2px solid var(--main)}
+label{display:block;margin-top:8px}
+nav{display:flex;gap:8px}
+</style>
+</head>
+<body><main id="app"></main>
+<script>
+const KEY='aawni',$=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let db={me:null,helped:0,reqs:[
+{id:1,name:'أبو محمد',type:'نقل عفش',day:'الجمعة',time:'10:00',need:3,got:1,note:'غرفة نوم للطابق الثاني',score:12},
+{id:2,name:'أم خالد',type:'طبخ لمناسبة',day:'السبت',time:'09:00',need:2,got:0,note:'تحضير ورق دوالي',women:true,score:7},
+{id:3,name:'أبو سامر',type:'قطاف زيتون',day:'السبت',time:'07:00',need:4,got:4,note:'',score:3}]};
+try{db=JSON.parse(localStorage.getItem(KEY))||db}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}};
+const badge=n=>n>=10?'🏅 سند الحارة':n>=5?'⭐ جار شهم':n>=1?'🌱 معاون':'جار جديد';
+const opts=a=>a.map(o=>`<option>${o}</option>`).join('');
+let view='home',msg='';
+function go(v,m=''){view=v;msg=m;render();scrollTo(0,0)}
+function render(){
+const a=$('app');
+if(!db.me){a.innerHTML=`<h1>عاوني</h1><p>العونة بترجع، من جار لجار.</p>
+<label>اسمك<input id="n" placeholder="مثلاً: أبو أحمد"></label>
+<label>أنا<select id="g"><option value="m">رجل</option><option value="f">ست</option></select></label>
+<label>رمز الحارة (للتجربة: 2020)<input id="k" inputmode="numeric"></label><p id="e" role="alert"></p><button id="in">ادخل</button>`;
+$('in').onclick=()=>{const n=$('n').value.trim();if(!n||$('k').value.trim()!=='2020'){$('e').textContent='اكتب اسمك ورمز الحارة 2020';return}db.me={name:n,g:$('g').value};save();go('home')};return}
+let h=`<h1>عاوني</h1>${msg?`<p class="card" role="status">${msg}</p>`:''}`;
+if(view=='home')h+=`<div class="card"><b>${esc(db.me.name)}</b><br>${badge(db.helped)}، ساعدت ${db.helped}</div>
+<div class="card">🔥 الحارة صرلها <b>5 أسابيع</b> ما انقطعت فيها العونة</div>
+<button id="ask">بدي مساعدة</button><button class="alt" id="help">بدي أساعد</button><button class="alt" id="out">ابدأ التجربة من جديد</button>`;
+if(view=='ask')h+=`<h2>شو المساعدة اللي بدك إياها؟</h2>
+<label>النوع<select id="t">${opts(['نقل عفش','تصليحات بالبيت','قطاف زيتون','طبخ لمناسبة','توصيلة','تدريس','غير هيك'])}</select></label>
+<label>اليوم<select id="d">${opts(['الخميس','الجمعة','السبت','الأحد','الاثنين','الثلاثاء','الأربعاء'])}</select></label>
+<label>الساعة<input id="tm" type="time" value="10:00"></label>
+<label>كم شخص بدك؟<input id="nd" type="number" min="1" max="10" value="2"></label>
+<label>تفاصيل<input id="no"></label>
+${db.me.g=='f'?'<label><input type="checkbox" id="w" style="width:auto"> للنساء فقط</label>':''}
+<button id="send">ابعت الطلب</button><button class="alt" id="back">رجوع</button>`;
+if(view=='list'){const l=db.reqs.filter(r=>!r.women||db.me.g=='f');
+h+=`<h2>طلبات الجيران</h2>`+l.map(r=>{const full=r.got>=r.need;return`<div class="card"><b>${esc(r.name)}</b> ${r.mine?'(طلبك)':'، '+badge(r.score)+'، ساعد '+r.score}
+<br>${r.type}، ${r.day} الساعة ${esc(r.time)}${r.women?'، للنساء فقط':''}<br>${esc(r.note)}
+<br>المتطوعين: ${r.got} من ${r.need}
+${r.joined?'<br>📍 تفاصيل البيت والتلفون: بتظهر هون بالنسخة الحقيقية':''}
+${r.mine?'':`<button data-id="${r.id}" ${full&&!r.joined?'disabled':''}>${r.joined?'انسحب':full?'اكتمل العدد':'أنا جاي'}</button>`}</div>`}).join('')+`<button class="alt" id="back">رجوع</button>`}
+a.innerHTML=h;
+const on=(id,f)=>{if($(id))$(id).onclick=f};
+on('ask',()=>go('ask'));on('help',()=>go('list'));on('back',()=>go('home'));
+on('out',()=>{db={me:null};try{localStorage.removeItem(KEY)}catch(e){}location.reload()});
+on('send',()=>{db.reqs.unshift({id:Date.now(),name:db.me.name,type:$('t').value,day:$('d').value,time:$('tm').value,need:Math.max(1,+$('nd').value||1),got:0,note:$('no').value,women:!!($('w')&&$('w').checked),mine:true});save();const r=db.reqs[0],q=encodeURIComponent,u='https://ntfy.sh/aawni-hara-k7q3x9m2/publish?priority=4&title='+q('عاوني: '+r.name+' بده مساعدة')+'&message='+q(r.type+'، '+r.day+' الساعة '+r.time+(r.note?'، '+r.note:''));go('list','انحفظ طلبك. <a style="color:var(--main);font-weight:700" target="_blank" rel="noopener" href="'+u+'">اضغط هون لتبعت الإشعار للتلفون</a>')});
+a.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{const r=db.reqs.find(r=>r.id==b.dataset.id),s=r.joined?-1:1;r.joined=!r.joined;r.got+=s;db.helped+=s;save();go('list',s>0?'يعطيك العافية! انحسبتلك عونة.':'انسحبت من الطلب.')})}
+render();
+</script>
+</body>
+</html>
