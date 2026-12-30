@@ -87,7 +87,9 @@ if(!OS){go('home','خدمة الإشعارات ما جهزت. صوّر هاد ا
 try{await OS.Notifications.requestPermission();go('home',(OS.Notifications.permission?'✅ الإشعارات مفعّلة':'ما تفعّلت.')+info)}catch(e){go('home','صار خطأ: '+esc(e.message||e)+info)}});
 on('ask',()=>go('ask'));on('help',()=>go('list'));on('back',()=>go('home'));
 on('out',()=>{me=null;save();render()});
-on('send',async()=>{$('send').disabled=true;try{await api('/reqs','POST',{uid:me.uid,name:me.name,type:$('t').value,day:$('d').value,time:$('tm').value,need:Math.max(1,+$('nd').value||1),note:$('no').value,women:!!($('w')&&$('w').checked)});go('list','انبعت طلبك للحارة.')}catch(e){$('e').textContent='ما انبعت، جرّب كمان مرة.';$('send').disabled=false}});
+on('send',async()=>{$('send').disabled=true;try{const made=await api('/reqs','POST',{uid:me.uid,name:me.name,type:$('t').value,day:$('d').value,time:$('tm').value,need:Math.max(1,+$('nd').value||1),note:$('no').value,women:!!($('w')&&$('w').checked)});let note='انبعت طلبك للحارة.';
+try{const r=await fetch('https://aawni-push.qasemkh50.workers.dev/',{method:'POST',body:JSON.stringify({id:made.name})});const t=await r.text();note+=r.ok?'':'<br><small dir="ltr">push: '+esc(t)+'</small>'}catch(e){note+='<br>بس الإشعار ما انبعت.'}
+go('list',note)}catch(e){$('e').textContent='ما انبعت، جرّب كمان مرة.';$('send').disabled=false}});
 const act=async(f,m)=>{try{await f();go('list',m)}catch(e){go('list','ما زبطت، جرّب كمان مرة.')}};
 a.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{const id=b.dataset.id,joined=reqs[id].joiners&&reqs[id].joiners[me.uid],p=`/reqs/${id}/joiners/${me.uid}`;
 act(()=>joined?api(p,'DELETE'):api(p,'PUT',me.name),joined?'انسحبت من الطلب.':'يعطيك العافية!')});
