@@ -26,6 +26,12 @@ button:disabled{opacity:.5}
 label{display:block;margin-top:8px}
 nav{display:flex;gap:8px}
 </style>
+<script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+<script>
+let OS=null;
+window.OneSignalDeferred=window.OneSignalDeferred||[];
+OneSignalDeferred.push(async o=>{await o.init({appId:"ef3fa271-b0c8-4556-9d0b-3cfe4e4a9d88",serviceWorkerPath:"aawni/OneSignalSDKWorker.js",serviceWorkerParam:{scope:"/aawni/"}});OS=o});
+</script>
 </head>
 <body><main id="app"></main>
 <script>
@@ -58,7 +64,7 @@ const list=Object.entries(reqs).reverse().filter(([,r])=>!r.women||me.g=='f'||r.
 const got=r=>Object.keys(r.joiners||{}).length;
 if(view=='home')h+=`<div class="card"><b>${esc(me.name)}</b><br>${badge(count(me.uid))}، ساعدت ${count(me.uid)}</div>
 <div class="card">طلبات مفتوحة بالحارة: <b>${list.filter(([,r])=>got(r)<r.need).length}</b></div>
-<button id="ask">بدي مساعدة</button><button class="alt" id="help">بدي أساعد</button><button class="alt" id="out">تغيير الاسم</button>`;
+<button id="push">🔔 فعّل الإشعارات</button><button id="ask">بدي مساعدة</button><button class="alt" id="help">بدي أساعد</button><button class="alt" id="out">تغيير الاسم</button>`;
 if(view=='ask')h+=`<h2>شو المساعدة اللي بدك إياها؟</h2>
 <label>النوع<select id="t">${opts(['نقل عفش','تصليحات بالبيت','قطاف زيتون','طبخ لمناسبة','توصيلة','تدريس','غير هيك'])}</select></label>
 <label>اليوم<select id="d">${opts(['الخميس','الجمعة','السبت','الأحد','الاثنين','الثلاثاء','الأربعاء'])}</select></label>
@@ -75,6 +81,9 @@ ${mine&&n?'<br>جاي: '+Object.values(r.joiners).map(esc).join('، '):''}
 ${mine?`<button class="alt" data-del="${esc(id)}">احذف طلبي</button>`:`<button data-id="${esc(id)}" ${full&&!joined?'disabled':''}>${joined?'انسحب':full?'اكتمل العدد':'أنا جاي'}</button>`}</div>`}).join('')+`<button class="alt" id="back">رجوع</button>`;
 a.innerHTML=h;
 const on=(id,f)=>{if($(id))$(id).onclick=f};
+on('push',async()=>{if(!OS){$('push').textContent='لسا عم يحمّل، جرّب كمان مرة';return}
+await OS.Notifications.requestPermission();
+if($('push'))$('push').textContent=OS.Notifications.permission?'✅ الإشعارات مفعّلة':'ما تفعّلت. على الآيفون افتح من أيقونة الشاشة الرئيسية'});
 on('ask',()=>go('ask'));on('help',()=>go('list'));on('back',()=>go('home'));
 on('out',()=>{me=null;save();render()});
 on('send',async()=>{$('send').disabled=true;try{await api('/reqs','POST',{uid:me.uid,name:me.name,type:$('t').value,day:$('d').value,time:$('tm').value,need:Math.max(1,+$('nd').value||1),note:$('no').value,women:!!($('w')&&$('w').checked)});go('list','انبعت طلبك للحارة.')}catch(e){$('e').textContent='ما انبعت، جرّب كمان مرة.';$('send').disabled=false}});
