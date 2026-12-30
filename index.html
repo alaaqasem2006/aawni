@@ -28,9 +28,9 @@ nav{display:flex;gap:8px}
 </style>
 <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
 <script>
-let OS=null;
+let OS=null,OSerr='';
 window.OneSignalDeferred=window.OneSignalDeferred||[];
-OneSignalDeferred.push(async o=>{await o.init({appId:"ef3fa271-b0c8-4556-9d0b-3cfe4e4a9d88",serviceWorkerPath:"aawni/OneSignalSDKWorker.js",serviceWorkerParam:{scope:"/aawni/"}});OS=o});
+OneSignalDeferred.push(async o=>{try{await o.init({appId:"ef3fa271-b0c8-4556-9d0b-3cfe4e4a9d88",serviceWorkerPath:"aawni/OneSignalSDKWorker.js",serviceWorkerParam:{scope:"/aawni/"}});OS=o}catch(e){OSerr=String(e&&e.message||e)}});
 </script>
 </head>
 <body><main id="app"></main>
@@ -81,9 +81,10 @@ ${mine&&n?'<br>جاي: '+Object.values(r.joiners).map(esc).join('، '):''}
 ${mine?`<button class="alt" data-del="${esc(id)}">احذف طلبي</button>`:`<button data-id="${esc(id)}" ${full&&!joined?'disabled':''}>${joined?'انسحب':full?'اكتمل العدد':'أنا جاي'}</button>`}</div>`}).join('')+`<button class="alt" id="back">رجوع</button>`;
 a.innerHTML=h;
 const on=(id,f)=>{if($(id))$(id).onclick=f};
-on('push',async()=>{if(!OS){$('push').textContent='لسا عم يحمّل، جرّب كمان مرة';return}
-await OS.Notifications.requestPermission();
-if($('push'))$('push').textContent=OS.Notifications.permission?'✅ الإشعارات مفعّلة':'ما تفعّلت. على الآيفون افتح من أيقونة الشاشة الرئيسية'});
+on('push',async()=>{
+const info='<br><small dir="ltr">standalone='+!!(navigator.standalone||matchMedia('(display-mode: standalone)').matches)+', sdk='+!!window.OneSignal+', push='+('PushManager' in window)+(OSerr?', error: '+esc(OSerr):'')+'</small>';
+if(!OS){go('home','خدمة الإشعارات ما جهزت. صوّر هاد السطر:'+info);return}
+try{await OS.Notifications.requestPermission();go('home',(OS.Notifications.permission?'✅ الإشعارات مفعّلة':'ما تفعّلت.')+info)}catch(e){go('home','صار خطأ: '+esc(e.message||e)+info)}});
 on('ask',()=>go('ask'));on('help',()=>go('list'));on('back',()=>go('home'));
 on('out',()=>{me=null;save();render()});
 on('send',async()=>{$('send').disabled=true;try{await api('/reqs','POST',{uid:me.uid,name:me.name,type:$('t').value,day:$('d').value,time:$('tm').value,need:Math.max(1,+$('nd').value||1),note:$('no').value,women:!!($('w')&&$('w').checked)});go('list','انبعت طلبك للحارة.')}catch(e){$('e').textContent='ما انبعت، جرّب كمان مرة.';$('send').disabled=false}});
